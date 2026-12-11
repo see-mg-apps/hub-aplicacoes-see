@@ -52,7 +52,7 @@ export default function App() {
     });
   }
   return (
-    <>
+    <div className={admin ? undefined : "public-hub"}>
       <a className="skip-link" href="#main">
         Pular para o conteúdo
       </a>
@@ -65,6 +65,7 @@ export default function App() {
           >
             <span className="hub-mark" aria-hidden="true">
               <Grid2X2 size={23} />
+              <span className="hub-mark-dot" />
             </span>
             <span>
               <strong>Hub de Aplicações</strong>
@@ -91,6 +92,9 @@ export default function App() {
           >
             <div className="section-heading">
               <div>
+                <span className="catalog-eyebrow">
+                  <span /> SEU ESPAÇO DE SOLUÇÕES
+                </span>
                 <h1 id="catalog-title" tabIndex={-1}>
                   Aplicações e ferramentas
                 </h1>
@@ -101,7 +105,8 @@ export default function App() {
               </div>
               <span className="catalog-count">
                 <LayoutGrid size={16} />
-                {apps.filter((app) => app.active).length} aplicações no catálogo
+                <strong>{apps.filter((app) => app.active).length}</strong>{" "}
+                aplicações no catálogo
               </span>
             </div>
             <div className="catalog-controls">
@@ -228,6 +233,6 @@ export default function App() {
           <span>Subsecretaria de Administração · Hub 0.3.0</span>
         </div>
       </footer>
-    </>
+    </div>
   );
 }
