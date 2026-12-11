@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <base target="_top" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font:
+          16px system-ui,
+          sans-serif;
+        background: #fafbfc;
+        color: #252d3b;
+        margin: 0;
+      }
+      main {
+        max-width: 1050px;
+        margin: auto;
+        padding: 24px;
+      }
+      h1 {
+        color: #a91e35;
+      }
+      button,
+      a {
+        min-height: 42px;
+      }
+      button {
+        border: 1px solid #c9cdd4;
+        border-radius: 6px;
+        padding: 10px;
+        cursor: pointer;
+        background: white;
+        color: #252d3b;
+      }
+      button[type="submit"] {
+        background: #a91e35;
+        color: white;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      :focus-visible {
+        outline: 3px solid #a91e35;
+        outline-offset: 3px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 14px 0;
+      }
+      input,
+      select,
+      textarea {
+        font: inherit;
+        padding: 10px;
+        border: 1px solid #747d8a;
+        border-radius: 5px;
+      }
+      form {
+        background: white;
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        margin-top: 24px;
+      }
+      article {
+        background: white;
+        border: 1px solid #ddd;
+        padding: 16px;
+        border-radius: 8px;
+        margin: 12px 0;
+      }
+      article button {
+        margin: 5px;
+      }
+      p {
+        line-height: 1.6;
+      }
+      #message {
+        white-space: pre-wrap;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+      }
+      #records {
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Administração do Hub de Aplicações</h1>
+      <p>
+        Subsecretaria de Administração | SEE-MG. Login Google e autorização
+        individual são verificados no servidor em todas as operações. Alterações
+        confirmadas são persistidas na planilha.
+      </p>
+      <p>
+        Não inclua informações privadas nos campos do catálogo público.
+        Administradores precisam de permissão de edição na planilha; essa
+        permissão deve ser concedida somente a pessoas de confiança.
+      </p>
+      <button id="reload">Recarregar catálogo</button
+      ><button id="new">Adicionar aplicação</button>
+      <p id="message" role="status" aria-live="polite"></p>
+      <section id="records" aria-label="Aplicações cadastradas"></section>
+      <form id="form" hidden>
+        <h2 id="form-title">Nova aplicação</h2>
+        <fieldset id="fields">
+          <legend>Dados da aplicação</legend>
+          <label>Nome<input id="name" required maxlength="100" /></label>
+          <label
+            >Descrição<textarea
+              id="description"
+              required
+              maxlength="300"
+              rows="3"
+            ></textarea>
+          </label>
+          <label
+            >URL HTTPS<input
+              id="url"
+              required
+              type="url"
+              maxlength="2048"
+              pattern="https://.*"
+          /></label>
+          <label>Categoria<select id="category" required></select></label>
+          <label
+            >Ícone<select id="icon">
+              <option value="school">Escola</option>
+              <option value="boxes">Itens</option>
+              <option value="bug">Bug</option>
+              <option value="users">Pessoas</option>
+            </select></label
+          >
+          <label
+            >Ambiente<select id="environment">
+              <option>Produção</option>
+              <option>Homologação</option>
+              <option>Demonstração</option>
+            </select></label
+          >
+          <label
+            >Status<select id="active">
+              <option value="true">Ativa</option>
+              <option value="false">Inativa</option>
+            </select></label
+          >
+          <label
+            >Ordem<input id="order" required type="number" min="1" step="1"
+          /></label>
+          <button type="submit">Salvar aplicação</button
+          ><button type="button" id="cancel">Cancelar</button>
+        </fieldset>
+      </form>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let records = [],
+        editing = null,
+        busy = false;
+      function message(text) {
+        $("message").textContent = text;
+      }
+      function pending(value) {
+        busy = value;
+        document
+          .querySelectorAll("button")
+          .forEach((b) => (b.disabled = value));
+        $("fields").disabled = value;
+      }
+      function failed() {
+        pending(false);
+        message(
+          "Operação não confirmada. Verifique sua autorização e conexão. Recarregue o catálogo antes de tentar novamente: pode haver conflito ou gravação parcial. Não repita um cadastro sem verificar a lista.",
+        );
+      }
+      function runner(done) {
+        pending(true);
+        return google.script.run
+          .withFailureHandler(failed)
+          .withSuccessHandler((value) => {
+            pending(false);
+            done(value);
+          });
+      }
+      function load(note = "Catálogo carregado.") {
+        runner((data) => {
+          records = data.applications;
+          const select = $("category");
+          select.replaceChildren();
+          data.categories.forEach((name) => {
+            const option = document.createElement("option");
+            option.value = name;
+            option.textContent = name;
+            select.append(option);
+          });
+          render();
+          message(note);
+        }).listApplications();
+      }
+      function render() {
+        const list = $("records");
+        list.replaceChildren();
+        records
+          .slice()
+          .sort((a, b) => a.order - b.order)
+          .forEach((app) => {
+            const article = document.createElement("article");
+            const title = document.createElement("h2");
+            title.textContent = app.name;
+            const info = document.createElement("p");
+            info.textContent =
+              app.category +
+              " · " +
+              app.environment +
+              " · " +
+              (app.active ? "Ativa" : "Inativa") +
+              " · ordem " +
+              app.order;
+            article.append(title, info);
+            function button(label, action) {
+              const b = document.createElement("button");
+              b.textContent = label;
+              b.setAttribute("aria-label", label + " " + app.name);
+              b.onclick = action;
+              article.append(b);
+            }
+            button("Editar", () => open(app));
+            button(app.active ? "Desativar" : "Ativar", () =>
+              runner(() =>
+                load("Status salvo na planilha."),
+              ).setApplicationActive(app.id, !app.active, app.updatedAt),
+            );
+            button("Excluir", () => {
+              if (confirm("Excluir definitivamente “" + app.name + "”?"))
+                runner(() => {
+                  close();
+                  load("Exclusão salva na planilha.");
+                }).deleteApplication(app.id, app.updatedAt);
+            });
+            list.append(article);
+          });
+        if (!records.length) {
+          list.textContent = "Nenhuma aplicação cadastrada.";
+        }
+      }
+      function open(app) {
+        if (busy) return;
+        editing = app || null;
+        $("form").reset();
+        $("form").hidden = false;
+        $("form-title").textContent = app
+          ? "Editar aplicação"
+          : "Nova aplicação";
+        [
+          "name",
+          "description",
+          "url",
+          "category",
+          "icon",
+          "environment",
+          "active",
+          "order",
+        ].forEach((key) => {
+          if (app) $(key).value = String(app[key]);
+        });
+        if (!app)
+          $("order").value = String(
+            Math.max(0, ...records.map((a) => a.order)) + 1,
+          );
+        $("name").focus();
+      }
+      function close() {
+        $("form").hidden = true;
+        editing = null;
+      }
+      $("reload").onclick = () => {
+        close();
+        load();
+      };
+      $("new").onclick = () => open();
+      $("cancel").onclick = close;
+      $("form").onsubmit = (event) => {
+        event.preventDefault();
+        if (busy || !$("form").reportValidity()) return;
+        const input = {};
+        [
+          "name",
+          "description",
+          "url",
+          "category",
+          "icon",
+          "environment",
+        ].forEach((key) => (input[key] = $(key).value.trim()));
+        input.active = $("active").value === "true";
+        input.order = Number($("order").value);
+        const request = runner(() => {
+          close();
+          load("Aplicação salva na planilha.");
+        });
+        if (editing)
+          request.updateApplication(editing.id, input, editing.updatedAt);
+        else request.createApplication(input);
+      };
+      load();
+    </script>
+  </body>
+</html>

@@ -1,8 +1,6 @@
 export const categories = [
-  "Gestão escolar",
-  "Cadastros",
-  "Tecnologia",
-  "Acessos",
+  "Suporte e Tecnologia",
+  "Gestão e Cadastros",
 ] as const;
 export const environments = [
   "Produção",
@@ -15,7 +13,7 @@ export type Application = {
   name: string;
   description: string;
   url: string;
-  category: (typeof categories)[number];
+  category: string;
   environment: (typeof environments)[number];
   icon: (typeof iconNames)[number];
   active: boolean;
