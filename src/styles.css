@@ -897,3 +897,9 @@ td small {
   background: #ac5262;
   border-radius: 50%;
 }
+.admin-access {
+  margin-top: 24px;
+}
+.admin-access a {
+  text-decoration: none;
+}

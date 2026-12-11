@@ -1,117 +1,105 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import App from "./App";
-import { isSafeUrl, selectApplications } from "./services/catalog";
 import { initialApplications } from "./data/applications";
-
-describe("Catálogo", () => {
-  it("mostra quatro aplicações fictícias com acesso desabilitado", () => {
-    render(<App />);
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-    for (const button of screen.getAllByRole("button", {
-      name: "Acessar aplicação",
-    }))
-      expect(button).toBeDisabled();
-  });
-  it("combina busca sem acentos, categoria e recuperação do estado vazio", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.type(screen.getByRole("searchbox"), "resolucao");
-    expect(screen.getAllByRole("article")).toHaveLength(1);
-    expect(
-      screen.getByRole("heading", { name: "Acompanhamento de Bugs" }),
-    ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Cadastros" }));
-    expect(screen.getByText("Nenhuma aplicação encontrada")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-  });
-  it("ordena e oculta aplicações inativas", () => {
-    const apps = initialApplications.map((app) => ({ ...app }));
-    apps[0].active = false;
-    apps[3].order = 1;
-    expect(selectApplications(apps, "", "Todas").map((app) => app.id)).toEqual([
-      "contas",
-      "cadastro-itens",
-      "bugs",
-    ]);
-  });
+import { loadCatalog } from "./services/catalog";
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
-describe("Painel de demonstração", () => {
-  it("valida, adiciona, edita, alterna status e confirma exclusão", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(
-      screen.getByRole("button", { name: /Área administrativa/ }),
-    );
-    expect(screen.getByText(/Protótipo público/)).toBeVisible();
-    await user.click(
-      screen.getByRole("button", { name: "Adicionar aplicação" }),
-    );
-    await user.click(screen.getByRole("button", { name: "Salvar aplicação" }));
-    expect(screen.getByText("Informe o nome da aplicação.")).toBeVisible();
-    await user.type(screen.getByLabelText("Nome *"), "Nova ferramenta");
-    await user.type(screen.getByLabelText("Descrição *"), "Descrição de teste");
-    await user.type(
-      screen.getByLabelText("URL da aplicação"),
-      "javascript:alert(1)",
-    );
-    await user.click(screen.getByRole("button", { name: "Salvar aplicação" }));
-    expect(screen.getByText(/Informe uma URL completa/)).toBeVisible();
-    await user.clear(screen.getByLabelText("URL da aplicação"));
-    await user.click(screen.getByRole("button", { name: "Salvar aplicação" }));
-    expect(screen.getByText("Nova ferramenta")).toBeVisible();
-    await user.click(
-      screen.getByRole("button", { name: "Editar Nova ferramenta" }),
-    );
-    await user.clear(screen.getByLabelText("Nome *"));
-    await user.type(screen.getByLabelText("Nome *"), "Ferramenta editada");
-    await user.click(screen.getByRole("button", { name: "Salvar aplicação" }));
-    await user.click(
-      screen.getByRole("button", { name: "Desativar Ferramenta editada" }),
-    );
-    expect(
-      screen.getByRole("button", { name: "Ativar Ferramenta editada" }),
-    ).toHaveAttribute("aria-pressed", "false");
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    await user.click(
-      screen.getByRole("button", { name: "Excluir Ferramenta editada" }),
-    );
-    expect(screen.getByText("Ferramenta editada")).toBeVisible();
-    confirm.mockReturnValue(true);
-    await user.click(
-      screen.getByRole("button", { name: "Excluir Ferramenta editada" }),
-    );
-    expect(screen.queryByText("Ferramenta editada")).not.toBeInTheDocument();
-    confirm.mockRestore();
+it("apresenta os quatro links reais em novas abas seguras e identifica a fonte local", async () => {
+  render(<App />);
+  const links = await screen.findAllByRole("link", { name: /Acessar/ });
+  expect(links).toHaveLength(4);
+  initialApplications.forEach((app) => {
+    const link = screen.getByRole("link", {
+      name: `Acessar ${app.name} (abre em nova aba)`,
+    });
+    expect(link).toHaveAttribute("href", app.url);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
-  it("reflete alterações no catálogo e restaura os dados ao remontar", async () => {
-    const user = userEvent.setup();
-    const view = render(<App />);
-    await user.click(
-      screen.getByRole("button", { name: /Área administrativa/ }),
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Desativar Cadastro de Itens" }),
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Voltar ao catálogo" }),
-    );
-    expect(screen.getAllByRole("article")).toHaveLength(3);
-    view.unmount();
-    render(<App />);
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-  });
+  expect(screen.getByText(/Catálogo inicial local/)).toBeVisible();
 });
-it("aceita somente URLs HTTP(S) completas sem credenciais", () => {
-  expect(isSafeUrl("")).toBe(true);
-  expect(isSafeUrl("https://example.com/app")).toBe(true);
-  for (const value of [
-    "javascript:alert(1)",
-    "data:text/html,test",
-    "/relativo",
-    "https://user:pass@example.com",
-  ])
-    expect(isSafeUrl(value)).toBe(false);
+it("combina busca sem acentos, categoria e estado vazio", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findAllByRole("article");
+  await user.type(screen.getByRole("searchbox"), "correcao");
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  await user.click(screen.getByRole("button", { name: "Gestão e Cadastros" }));
+  expect(screen.getByText("Nenhuma aplicação encontrada")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
+  expect(screen.getAllByRole("article")).toHaveLength(4);
+});
+it("não oferece gravações simuladas sem administração configurada", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: /Área administrativa/ }));
+  expect(screen.getByText(/Administração ainda não configurada/)).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Adicionar aplicação" }),
+  ).not.toBeInTheDocument();
+});
+it("encaminha à administração Google sem simular login", async () => {
+  vi.stubEnv("VITE_ADMIN_URL", "https://script.google.com/macros/s/admin/exec");
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: /Área administrativa/ }));
+  expect(
+    screen.getByRole("link", { name: /Entrar na administração/ }),
+  ).toHaveAttribute("href", "https://script.google.com/macros/s/admin/exec");
+});
+it("não substitui falha remota silenciosamente por catálogo local e permite tentar novamente", async () => {
+  vi.stubEnv(
+    "VITE_CATALOG_URL",
+    "https://script.google.com/macros/s/catalog/exec",
+  );
+  const fetcher = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("CORS"))
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        applications: [initialApplications[0]],
+        categories: ["Suporte e Tecnologia"],
+      }),
+    });
+  vi.stubGlobal("fetch", fetcher);
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByRole("alert");
+  expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+  await screen.findByRole("heading", { name: "Painel de Bugs" });
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  await waitFor(() =>
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+  );
+});
+it("rejeita dados remotos inválidos e remove inativos", async () => {
+  vi.stubEnv(
+    "VITE_CATALOG_URL",
+    "https://script.google.com/macros/s/catalog/exec",
+  );
+  const fetcher = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      applications: [{ ...initialApplications[0], url: "javascript:alert(1)" }],
+      categories: ["Suporte e Tecnologia"],
+    }),
+  });
+  vi.stubGlobal("fetch", fetcher);
+  await expect(loadCatalog(new AbortController().signal)).rejects.toThrow(
+    "Dados inválidos",
+  );
+  fetcher.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      applications: [{ ...initialApplications[0], active: false }],
+      categories: ["Suporte e Tecnologia"],
+    }),
+  });
+  expect((await loadCatalog(new AbortController().signal)).apps).toEqual([]);
 });

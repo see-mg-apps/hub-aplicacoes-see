@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Grid2X2,
   LayoutGrid,
@@ -7,12 +7,39 @@ import {
   X,
   Layers3,
 } from "lucide-react";
-import { categories } from "./types";
-import { localCatalog, selectApplications } from "./services/catalog";
+import type { Application } from "./types";
+import { loadCatalog, selectApplications } from "./services/catalog";
 import { ApplicationCard } from "./components/ApplicationCard";
 import { AdminPanel } from "./components/AdminPanel";
 export default function App() {
-  const [apps, setApps] = useState(localCatalog.load);
+  const [apps, setApps] = useState<Application[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const remote = Boolean(import.meta.env.VITE_CATALOG_URL);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(false);
+    loadCatalog(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setApps(data.apps);
+          setCategories(data.categories);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setApps([]);
+          setError(true);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [attempt]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Todas");
   const [admin, setAdmin] = useState(false);
@@ -50,16 +77,11 @@ export default function App() {
           >
             <Settings2 size={17} />
             <span>{admin ? "Ver catálogo" : "Área administrativa"}</span>
-            <span className="prototype-tag">Protótipo</span>
           </button>
         </div>
       </header>
       {admin ? (
-        <AdminPanel
-          apps={apps}
-          onChange={setApps}
-          onBack={() => navigate(false)}
-        />
+        <AdminPanel onBack={() => navigate(false)} />
       ) : (
         <main id="main">
           <section
@@ -122,6 +144,19 @@ export default function App() {
                 ))}
               </div>
             </div>
+            {loading && <p role="status">Carregando catálogo…</p>}
+            {error && (
+              <div role="alert" className="prototype-notice">
+                Não foi possível carregar o catálogo. Verifique a configuração e
+                a disponibilidade do serviço.
+                <button
+                  className="secondary-button"
+                  onClick={() => setAttempt((value) => value + 1)}
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            )}
             <p className="result-count" role="status">
               {visible.length}{" "}
               {visible.length === 1
@@ -134,7 +169,7 @@ export default function App() {
                 <ApplicationCard key={app.id} app={app} />
               ))}
             </div>
-            {!visible.length && (
+            {!loading && !error && !visible.length && (
               <div className="empty-state">
                 <Search size={30} />
                 <h3>Nenhuma aplicação encontrada</h3>
@@ -163,12 +198,13 @@ export default function App() {
               </div>
               <span className="development-tag">
                 <span />
-                Primeira versão · Demonstração
+                Versão 0.3.0
               </span>
             </aside>
             <p className="catalog-disclaimer">
-              Catálogo demonstrativo com aplicações fictícias. Os links de
-              acesso serão cadastrados posteriormente.
+              {remote
+                ? "Fonte configurada: Google Sheets. Cada aplicação exige suas próprias permissões de acesso."
+                : "Catálogo inicial local. A sincronização com Google Sheets ainda não está configurada. Cada aplicação exige suas próprias permissões de acesso."}
             </p>
           </section>
         </main>
@@ -189,7 +225,7 @@ export default function App() {
           <span>
             Subsecretaria de Administração · {new Date().getFullYear()}
           </span>
-          <span>Interface em homologação · Dados demonstrativos</span>
+          <span>Subsecretaria de Administração · Hub 0.3.0</span>
         </div>
       </footer>
     </>
