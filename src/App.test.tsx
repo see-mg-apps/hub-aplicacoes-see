@@ -8,10 +8,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
-it("apresenta os quatro links reais em novas abas seguras e identifica a fonte local", async () => {
+it("apresenta os cinco links reais em novas abas seguras e identifica a fonte local", async () => {
   render(<App />);
   const links = await screen.findAllByRole("link", { name: /Acessar/ });
-  expect(links).toHaveLength(4);
+  expect(links).toHaveLength(5);
   initialApplications.forEach((app) => {
     const link = screen.getByRole("link", {
       name: `Acessar ${app.name} (abre em nova aba)`,
@@ -22,6 +22,17 @@ it("apresenta os quatro links reais em novas abas seguras e identifica a fonte l
   });
   expect(screen.getByText(/Catálogo inicial local/)).toBeVisible();
 });
+it("filtra Repasses SGD por Gestão Financeira", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(
+    await screen.findByRole("button", { name: "Gestão Financeira" }),
+  );
+  const card = screen.getByRole("article");
+  expect(card).toHaveTextContent("Repasses SGD");
+  expect(card).toHaveTextContent("Produção");
+  expect(card.querySelector(".artwork-banknote svg")).toBeInTheDocument();
+});
 it("combina busca sem acentos, categoria e estado vazio", async () => {
   const user = userEvent.setup();
   render(<App />);
@@ -31,7 +42,7 @@ it("combina busca sem acentos, categoria e estado vazio", async () => {
   await user.click(screen.getByRole("button", { name: "Gestão e Cadastros" }));
   expect(screen.getByText("Nenhuma aplicação encontrada")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
-  expect(screen.getAllByRole("article")).toHaveLength(4);
+  expect(screen.getAllByRole("article")).toHaveLength(5);
 });
 it("não oferece gravações simuladas sem administração configurada", async () => {
   const user = userEvent.setup();
