@@ -350,6 +350,10 @@
   --ink: #4f8d81;
   --wash: #e6f2ee;
 }
+.public-hub .artwork-banknote {
+  --ink: #a37029;
+  --wash: #faf0de;
+}
 .public-hub .application-artwork {
   width: 156px;
   aspect-ratio: 1;

@@ -1,13 +1,14 @@
 export const categories = [
   "Suporte e Tecnologia",
   "Gestão e Cadastros",
+  "Gestão Financeira",
 ] as const;
 export const environments = [
   "Produção",
   "Homologação",
   "Demonstração",
 ] as const;
-export const iconNames = ["school", "boxes", "bug", "users"] as const;
+export const iconNames = ["school", "boxes", "bug", "users", "banknote"] as const;
 export type Application = {
   id: string;
   name: string;

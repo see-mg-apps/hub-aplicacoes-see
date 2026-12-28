@@ -48,4 +48,16 @@ export const initialApplications: Application[] = [
     active: true,
     order: 4,
   },
+  {
+    id: "repasses-sgd",
+    name: "Repasses SGD",
+    description:
+      "Processamento e conciliação de repasses financeiros, identificação de novos pagamentos e geração de arquivos para importação no SGD.",
+    category: "Gestão Financeira",
+    icon: "banknote",
+    url: "https://script.google.com/a/macros/educacao.mg.gov.br/s/AKfycbyBC-FLjrJuIdSjyoRMVByVaJyPQTqOw-A1CoVv2CF-tNPa8kOR_9SL2aODXu38efPc1w/exec",
+    environment: "Produção",
+    active: true,
+    order: 5,
+  },
 ];
