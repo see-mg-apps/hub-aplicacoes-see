@@ -8,10 +8,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
-it("apresenta os cinco links reais em novas abas seguras e identifica a fonte local", async () => {
+it("apresenta os seis links reais em novas abas seguras e identifica a fonte local", async () => {
   render(<App />);
   const links = await screen.findAllByRole("link", { name: /Acessar/ });
-  expect(links).toHaveLength(5);
+  expect(links).toHaveLength(6);
   initialApplications.forEach((app) => {
     const link = screen.getByRole("link", {
       name: `Acessar ${app.name} (abre em nova aba)`,
@@ -33,6 +33,17 @@ it("filtra Repasses SGD por Gestão Financeira", async () => {
   expect(card).toHaveTextContent("Produção");
   expect(card.querySelector(".artwork-banknote svg")).toBeInTheDocument();
 });
+it("filtra o painel de produção por Gestão e Indicadores", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(
+    await screen.findByRole("button", { name: "Gestão e Indicadores" }),
+  );
+  const card = screen.getByRole("article");
+  expect(card).toHaveTextContent("Painel Gerencial — Caixa Escolar");
+  expect(card).toHaveTextContent("Produção");
+  expect(card.querySelector(".artwork-dashboard svg")).toBeInTheDocument();
+});
 it("combina busca sem acentos, categoria e estado vazio", async () => {
   const user = userEvent.setup();
   render(<App />);
@@ -42,7 +53,7 @@ it("combina busca sem acentos, categoria e estado vazio", async () => {
   await user.click(screen.getByRole("button", { name: "Gestão e Cadastros" }));
   expect(screen.getByText("Nenhuma aplicação encontrada")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
-  expect(screen.getAllByRole("article")).toHaveLength(5);
+  expect(screen.getAllByRole("article")).toHaveLength(6);
 });
 it("não oferece gravações simuladas sem administração configurada", async () => {
   const user = userEvent.setup();

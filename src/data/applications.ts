@@ -60,4 +60,16 @@ export const initialApplications: Application[] = [
     active: true,
     order: 5,
   },
+  {
+    id: "painel-gerencial-caixa-escolar",
+    name: "Painel Gerencial — Caixa Escolar",
+    description:
+      "Acompanhe indicadores financeiros, planejamento, contratações e prestação de contas do Sistema Caixa Escolar, com consultas por escola, SRE e fornecedores.",
+    category: "Gestão e Indicadores",
+    icon: "dashboard",
+    url: "https://script.google.com/a/macros/educacao.mg.gov.br/s/AKfycbxvTIRj119MD4h1y7ueBxa-oTYqJ9BtiUYrBYQC74dQGOW6LFT6SVBJBS3u96rvET2T/exec",
+    environment: "Produção",
+    active: true,
+    order: 6,
+  },
 ];

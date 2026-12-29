@@ -350,6 +350,10 @@
   --ink: #4f8d81;
   --wash: #e6f2ee;
 }
+.public-hub .artwork-dashboard {
+  --ink: #42759a;
+  --wash: #e3f2f5;
+}
 .public-hub .artwork-banknote {
   --ink: #a37029;
   --wash: #faf0de;

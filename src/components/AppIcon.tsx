@@ -1,4 +1,11 @@
-import { Banknote, School, Boxes, Bug, UsersRound } from "lucide-react";
+import {
+  ChartNoAxesCombined,
+  Banknote,
+  School,
+  Boxes,
+  Bug,
+  UsersRound,
+} from "lucide-react";
 import type { Application } from "../types";
 const icons = {
   school: School,
@@ -6,6 +13,7 @@ const icons = {
   bug: Bug,
   users: UsersRound,
   banknote: Banknote,
+  dashboard: ChartNoAxesCombined,
 };
 export function AppIcon({ name }: { name: Application["icon"] }) {
   const Icon = icons[name];
