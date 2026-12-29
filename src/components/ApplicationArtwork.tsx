@@ -77,6 +77,59 @@ export function ApplicationArtwork({ icon }: { icon: Application["icon"] }) {
               <i />
             </span>
           </div>
+        ) : icon === "dashboard" ? (
+          <svg
+            width="132"
+            height="112"
+            viewBox="0 0 132 112"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="10" y="9" width="112" height="80" rx="10" fill="white" />
+            <path d="M11 24h110M20 17h1m7 0h1m7 0h1" />
+            <path
+              d="M16 56l11-7 9 1 5-8 6 1 2-12 8 3 7-4 9 6 9 2-6 7 2 5-7 5-2 10-11 4-8 9-3-10-8-4-2-6-9-3z"
+              fill="#bce5d7"
+              stroke="#539888"
+              strokeWidth="2"
+            />
+            <circle
+              cx="57"
+              cy="57"
+              r="4"
+              fill="currentColor"
+              stroke="white"
+              strokeWidth="2"
+            />
+            <path d="M87 48l8-8 7 3 10-11m-8 0h8v8" stroke="#539888" />
+            <path d="M89 70V59m10 11V54m10 16V49" strokeWidth="6" />
+            <g transform="rotate(-6 40 85)">
+              <rect
+                x="20"
+                y="68"
+                width="40"
+                height="34"
+                rx="8"
+                fill="#def1ea"
+                stroke="white"
+              />
+              <circle cx="40" cy="85" r="11" stroke="#65ad98" strokeWidth="6" />
+              <path
+                d="M40 74a11 11 0 0 1 11 11"
+                strokeWidth="6"
+                strokeLinecap="butt"
+              />
+            </g>
+            <circle cx="103" cy="88" r="17" fill="#539888" stroke="white" />
+            <path
+              d="M109 81h-9a3.5 3.5 0 0 0 0 7h6a3.5 3.5 0 0 1 0 7h-9m6-17v20"
+              stroke="white"
+              strokeWidth="2.5"
+            />
+          </svg>
         ) : icon === "banknote" ? (
           <svg
             width="132"
